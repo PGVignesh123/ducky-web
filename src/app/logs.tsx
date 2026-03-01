@@ -48,10 +48,10 @@ export default function LogsScreen() {
                 data.forEach((item: Interaction) => {
                     const isMine = item.sender_id === userId;
                     if (isMine) {
-                        if (item.type === 'thinking_of_you') sT++;
+                        if (item.type === 'thinking_of_you' || item.type === 'love' || item.type === 'sparkles') sT++;
                         if (item.type === 'hydration_reminder') sW++;
                     } else {
-                        if (item.type === 'thinking_of_you') rT++;
+                        if (item.type === 'thinking_of_you' || item.type === 'love' || item.type === 'sparkles') rT++;
                         if (item.type === 'hydration_reminder') rW++;
                     }
                 });
@@ -65,6 +65,12 @@ export default function LogsScreen() {
 
         fetchLogs();
     }, [pair?.id, userId]);
+
+    // Filter for only today's interactions, max 15
+    const todayStr = new Date().toDateString();
+    const recentHistory = history
+        .filter((item) => new Date(item.created_at).toDateString() === todayStr)
+        .slice(0, 15);
 
     return (
         <SafeAreaView style={styles.safe}>
@@ -103,22 +109,30 @@ export default function LogsScreen() {
                     </View>
 
                     {/* History List */}
-                    <Text style={styles.historyLabel}>Recent History</Text>
+                    <Text style={styles.historyLabel}>Recent History (Today, max 15)</Text>
 
-                    {history.length === 0 ? (
-                        <Text style={styles.emptyText}>No interactions yet!</Text>
+                    {recentHistory.length === 0 ? (
+                        <Text style={styles.emptyText}>No interactions today yet!</Text>
                     ) : (
-                        history.map((item) => {
+                        recentHistory.map((item) => {
                             const isMine = item.sender_id === userId;
-                            const isLove = item.type === 'thinking_of_you';
-                            const icon = isLove ? '💕' : '💧';
-                            const text = isMine
-                                ? `You sent ${isLove ? 'love' : 'water'}`
-                                : `Partner sent ${isLove ? 'love' : 'water'}`;
+
+                            let icon = '🦆';
+                            let actionText = 'interacted';
+                            if (item.type === 'love') {
+                                icon = '💕';
+                                actionText = 'love';
+                            } else if (item.type === 'sparkles' || item.type === 'thinking_of_you') {
+                                icon = '✨';
+                                actionText = 'sparkles';
+                            } else if (item.type === 'hydration_reminder') {
+                                icon = '💧';
+                                actionText = 'water';
+                            }
+
+                            const text = isMine ? `You sent ${actionText}` : `Partner sent ${actionText}`;
 
                             const timeString = new Date(item.created_at).toLocaleString([], {
-                                month: 'short',
-                                day: 'numeric',
                                 hour: '2-digit',
                                 minute: '2-digit',
                             });
