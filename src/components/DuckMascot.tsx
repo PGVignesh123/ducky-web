@@ -7,19 +7,34 @@ const duckLove = require('../../assets/images/duck-love.png');
 const duckHappy = require('../../assets/images/duck-happy.png');
 const duckNeutral = require('../../assets/images/duck-neutral.png');
 const duckSad = require('../../assets/images/duck-sad.png');
+const duckSparkles = require('../../assets/images/duck-sparkles.png');
+const duckWater = require('../../assets/images/duck-water.png');
 
 const MOOD_IMAGES: Record<DuckMood, ImageSourcePropType> = {
     love: duckLove,
     happy: duckHappy,
     neutral: duckNeutral,
     sad: duckSad,
+    sparkles: duckSparkles,
+    water: duckWater,
+};
+
+export const MOOD_BG_COLORS: Record<DuckMood, string> = {
+    love: '#FFE4E8', // Light pink
+    happy: '#E6F0FA', // Light blue
+    neutral: '#FFF3E0', // Pale yellow
+    sad: '#FFFFFF', // Clean white
+    sparkles: '#E9D8FD', // Light purple
+    water: '#E6FFFA', // Light cyan
 };
 
 const MOOD_CONFIG: Record<DuckMood, { label: string; sublabel: string }> = {
-    love: { label: 'Ducky is feeling loved!', sublabel: 'Just received a signal 💕' },
+    love: { label: 'Ducky is feeling loved!', sublabel: 'Just received love 💕' },
     happy: { label: 'Ducky is thinking about you', sublabel: '' },
     neutral: { label: 'Ducky is waiting...', sublabel: '' },
     sad: { label: 'Ducky misses you', sublabel: 'No signals today 😢' },
+    sparkles: { label: 'Ducky is magical!', sublabel: 'Just received sparkles ✨' },
+    water: { label: 'Ducky is hydrated!', sublabel: 'Just received water 💧' },
 };
 
 interface DuckMascotProps {

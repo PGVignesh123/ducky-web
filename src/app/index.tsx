@@ -7,11 +7,12 @@ import {
     Animated,
     StatusBar,
     Alert,
+    Modal,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { DuckMascot } from '../components/DuckMascot';
+import { DuckMascot, MOOD_BG_COLORS } from '../components/DuckMascot';
 import { ActionButton } from '../components/ActionButton';
 import { StreakBadge } from '../components/StreakBadge';
 import { useInteractions } from '../hooks/useInteractions';
@@ -26,6 +27,7 @@ export default function HomeScreen() {
     const { duckMood, streakCount, bothInteractedToday, pair } = useAppStore();
 
     const [lastAction, setLastAction] = useState<string | null>(null);
+    const [showSettings, setShowSettings] = useState(false);
     const fadeAnim = useRef(new Animated.Value(0)).current;
 
     const showFeedback = useCallback(
@@ -58,7 +60,8 @@ export default function HomeScreen() {
                 const isNew = new Date().getTime() - new Date(latest.created_at || Date.now()).getTime() < 10000;
                 if (isNew) {
                     let msg = '🐥 Your partner interacted with you!';
-                    if (latest.type === 'thinking_of_you') msg = '💕 Your partner is thinking of you!';
+                    if (latest.type === 'love') msg = '💕 Your partner is thinking of you!';
+                    if (latest.type === 'sparkles') msg = '✨ Your partner sent sparkles!';
                     if (latest.type === 'hydration_reminder') msg = '💧 Drink some water! - Partner';
                     showFeedback(msg);
                 }
@@ -67,14 +70,13 @@ export default function HomeScreen() {
     }, [useAppStore.getState().recentInteractions[0]?.id]);
 
     async function handleSendLove() {
-        const success = await sendInteraction('thinking_of_you');
+        const success = await sendInteraction('love');
         if (success) showFeedback('💕 Sent love to your partner!');
     }
 
     async function handleSparkle() {
-        // Fix: Use the correct type string
-        const success = await sendInteraction('thinking_of_you'); // Need to change Database schema or use 'thinking_of_you'. Let's stick with what we have since sparkles isn't in DB CHECK yet, wait it IS in our trigger but maybe not in DB? Ah, the schema says CHECK (type IN ('thinking_of_you', 'hydration_reminder')). Let's use thinking_of_you for now.
-        if (success) showFeedback('✨ Thinking of you sent!');
+        const success = await sendInteraction('sparkles');
+        if (success) showFeedback('✨ Sparkles sent!');
     }
 
     async function handleHydrate() {
@@ -83,16 +85,14 @@ export default function HomeScreen() {
     }
 
     function handleSettings() {
-        Alert.alert('Settings', 'What would you like to do?', [
-            { text: 'View Logs', onPress: () => router.push('/logs') },
-            { text: 'Logout', style: 'destructive', onPress: signOut },
-            { text: 'Cancel', style: 'cancel' }
-        ]);
+        setShowSettings(true);
     }
 
+    const currentBgColor = MOOD_BG_COLORS[duckMood] || '#FFFFFF';
+
     return (
-        <SafeAreaView style={styles.safe}>
-            <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+        <SafeAreaView style={[styles.safe, { backgroundColor: currentBgColor }]}>
+            <StatusBar barStyle="dark-content" backgroundColor={currentBgColor} />
             <View style={styles.container}>
                 {/* Top bar */}
                 <View style={styles.topBar}>
@@ -139,6 +139,49 @@ export default function HomeScreen() {
                         disabled={isSending}
                     />
                 </View>
+
+                {/* Settings Modal */}
+                <Modal
+                    visible={showSettings}
+                    transparent
+                    animationType="fade"
+                    onRequestClose={() => setShowSettings(false)}
+                >
+                    <View style={styles.modalOverlay}>
+                        <View style={styles.modalContent}>
+                            <Text style={styles.modalTitle}>Settings</Text>
+
+                            <TouchableOpacity
+                                style={styles.modalOption}
+                                onPress={() => {
+                                    setShowSettings(false);
+                                    router.push('/logs');
+                                }}
+                            >
+                                <Ionicons name="list-outline" size={24} color="#2D3748" />
+                                <Text style={styles.modalOptionText}>View Logs</Text>
+                            </TouchableOpacity>
+
+                            <TouchableOpacity
+                                style={[styles.modalOption, styles.modalOptionDestructive]}
+                                onPress={() => {
+                                    setShowSettings(false);
+                                    signOut();
+                                }}
+                            >
+                                <Ionicons name="log-out-outline" size={24} color="#E53E3E" />
+                                <Text style={[styles.modalOptionText, { color: '#E53E3E' }]}>Logout</Text>
+                            </TouchableOpacity>
+
+                            <TouchableOpacity
+                                style={styles.modalCancel}
+                                onPress={() => setShowSettings(false)}
+                            >
+                                <Text style={styles.modalCancelText}>Cancel</Text>
+                            </TouchableOpacity>
+                        </View>
+                    </View>
+                </Modal>
             </View>
         </SafeAreaView>
     );
@@ -199,5 +242,53 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         gap: 24,
         paddingBottom: 48,
+    },
+    modalOverlay: {
+        flex: 1,
+        backgroundColor: 'rgba(0,0,0,0.5)',
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    modalContent: {
+        backgroundColor: '#FFFFFF',
+        width: '80%',
+        borderRadius: 16,
+        padding: 24,
+        alignItems: 'stretch',
+    },
+    modalTitle: {
+        fontSize: 18,
+        fontWeight: '700',
+        color: '#2D3748',
+        marginBottom: 20,
+        textAlign: 'center',
+    },
+    modalOption: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingVertical: 16,
+        borderBottomWidth: 1,
+        borderBottomColor: '#EDF2F7',
+    },
+    modalOptionDestructive: {
+        borderBottomWidth: 0,
+    },
+    modalOptionText: {
+        fontSize: 16,
+        fontWeight: '600',
+        color: '#2D3748',
+        marginLeft: 12,
+    },
+    modalCancel: {
+        marginTop: 16,
+        paddingVertical: 12,
+        backgroundColor: '#EDF2F7',
+        borderRadius: 12,
+        alignItems: 'center',
+    },
+    modalCancelText: {
+        fontSize: 16,
+        fontWeight: '600',
+        color: '#4A5568',
     },
 });

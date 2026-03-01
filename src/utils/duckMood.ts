@@ -21,10 +21,20 @@ export function calculateDuckMood(
 
     if (received.length === 0) return 'sad';
 
-    const lastReceived = new Date(received[0].created_at);
+    const latest = received[0];
+    const lastReceived = new Date(latest.created_at);
     const hoursSince = (Date.now() - lastReceived.getTime()) / (1000 * 60 * 60);
 
-    if (hoursSince < MOOD_THRESHOLDS.LOVE_HOURS) return 'love';
+    // If an interaction was received very recently, match the exact mood
+    if (hoursSince < MOOD_THRESHOLDS.LOVE_HOURS) {
+        if (latest.type === 'love') return 'love';
+        if (latest.type === 'sparkles') return 'sparkles';
+        if (latest.type === 'hydration_reminder') return 'water';
+        if (latest.type === 'thinking_of_you') return 'sparkles'; // legacy fallback
+        return 'love';
+    }
+
+    // Otherwise decay to time-based happy/neutral/sad
     if (hoursSince < MOOD_THRESHOLDS.HAPPY_HOURS) return 'happy';
     if (hoursSince < MOOD_THRESHOLDS.NEUTRAL_HOURS) return 'neutral';
     return 'sad';

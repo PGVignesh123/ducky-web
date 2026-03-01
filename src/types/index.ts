@@ -1,8 +1,8 @@
 // Types shared across the Ducky app
 
-export type InteractionType = 'thinking_of_you' | 'hydration_reminder';
+export type InteractionType = 'thinking_of_you' | 'hydration_reminder' | 'sparkles' | 'love';
 
-export type DuckMood = 'love' | 'happy' | 'neutral' | 'sad';
+export type DuckMood = 'love' | 'happy' | 'neutral' | 'sad' | 'sparkles' | 'water';
 
 export interface User {
     id: string;
